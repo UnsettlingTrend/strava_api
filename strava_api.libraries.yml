@@ -10,3 +10,8 @@ strava_route_map:
     - core/once
     - core/drupalSettings
     - leaflet/leaflet
+
+strava_route_embed:
+  version: VERSION
+  js:
+    'https://strava-embeds.com/embed.js': { type: external, minified: true, attributes: { async: true } }
