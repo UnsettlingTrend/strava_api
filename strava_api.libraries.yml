@@ -15,3 +15,9 @@ strava_route_embed:
   version: VERSION
   js:
     'https://strava-embeds.com/embed.js': { type: external, minified: true, attributes: { async: true } }
+
+strava_club_event_card:
+  version: VERSION
+  css:
+    component:
+      css/strava-club-event-card.css: {}

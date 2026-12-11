@@ -8,3 +8,4 @@ services:
       - '@http_client'
       - '@config.factory'
       - '@logger.channel.strava_api'
+      - '@cache.default'

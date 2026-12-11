@@ -1,0 +1,60 @@
+/* Takes the page's run club accent when the theme sets one. */
+.strava-event-card {
+  margin: 1.25rem 6px 1.5rem 0;
+  padding: 1.25rem;
+  border: 2px solid #000;
+  box-shadow: 6px 6px 0 var(--rc-accent, #fc5200);
+}
+
+.strava-event-card p {
+  margin: 0 0 0.5rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.strava-event-card .strava-event-card__eyebrow {
+  color: #555;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.strava-event-card__title {
+  margin: 0 0 0.5rem;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.strava-event-card__when {
+  font-weight: 700;
+}
+
+.strava-event-card .strava-event-card__description {
+  white-space: pre-line;
+}
+
+.strava-event-card__link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid #000;
+  background: #fc5200;
+  color: #fff;
+  /* Large enough for white on Strava orange to count as large text. */
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.strava-event-card__link:hover,
+.strava-event-card__link:focus-visible {
+  background: #000;
+  color: #fff;
+}

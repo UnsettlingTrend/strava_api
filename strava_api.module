@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
@@ -9,6 +10,38 @@ use Drupal\Core\Render\Element;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\paragraphs\ParagraphInterface;
+use Drupal\strava_api\StravaRouteClient;
+
+/**
+ * Implements hook_cron().
+ *
+ * The page cache for logged-out visitors ignores max-age, so pages with an
+ * event card are cleared here to pick up changes made on Strava.
+ */
+function strava_api_cron(): void {
+  $now = \Drupal::time()->getRequestTime();
+  if ($now - \Drupal::state()->get('strava_api.club_events_cleared', 0) >= 3600) {
+    Cache::invalidateTags([StravaRouteClient::EVENT_CACHE_TAG]);
+    \Drupal::state()->set('strava_api.club_events_cleared', $now);
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function strava_api_theme(): array {
+  return [
+    'strava_club_event_card' => [
+      'variables' => [
+        'url' => NULL,
+        'title' => NULL,
+        'start' => NULL,
+        'address' => NULL,
+        'description' => NULL,
+      ],
+    ],
+  ];
+}
 
 /**
  * Implements hook_entity_presave().

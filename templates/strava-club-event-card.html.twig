@@ -1,0 +1,22 @@
+{#
+/**
+ * @file
+ * A Strava club event. Everything but url is empty if Strava returned nothing.
+ */
+#}
+<div class="strava-event-card">
+  {% if title %}
+    <p class="strava-event-card__eyebrow">{{ 'Strava club event'|t }}</p>
+    <h2 class="strava-event-card__title">{{ title }}</h2>
+    {% if start %}
+      <p class="strava-event-card__when">{{ start|format_date('custom', 'l, F j · g:i A') }}</p>
+    {% endif %}
+    {% if address %}
+      <p class="strava-event-card__where">{{ address }}</p>
+    {% endif %}
+    {% if description %}
+      <p class="strava-event-card__description">{{ description }}</p>
+    {% endif %}
+  {% endif %}
+  <a class="strava-event-card__link" href="{{ url }}" target="_blank" rel="noopener">{{ 'View and RSVP on Strava'|t }}</a>
+</div>

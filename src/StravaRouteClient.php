@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace Drupal\strava_api;
+use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use GuzzleHttp\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -14,6 +15,11 @@ use Psr\Log\LoggerInterface;
  */
 class StravaRouteClient {
 
+  /**
+   * Cache tag on rendered event cards, cleared hourly on cron.
+   */
+  public const EVENT_CACHE_TAG = 'strava_api_club_event';
+
   private const API_BASE = 'https://www.strava.com/api/v3';
   private const TOKEN_URL = 'https://www.strava.com/oauth/token';
   private const REFRESH_BUFFER = 300;
@@ -22,7 +28,56 @@ class StravaRouteClient {
     private readonly ClientInterface $httpClient,
     private readonly ConfigFactoryInterface $configFactory,
     private readonly LoggerInterface $logger,
+    private readonly CacheBackendInterface $cache,
   ) {}
+
+  /**
+   * Fetches one of a club's group events, cached.
+   *
+   * Strava no longer lists this endpoint in its API reference, so callers must
+   * cope with NULL: it may stop answering without notice.
+   *
+   * @param string $club
+   *   The club's numeric ID or URL slug.
+   * @param string $eventId
+   *   The group event ID.
+   */
+  public function fetchClubEvent(string $club, string $eventId): ?array {
+    $cid = 'strava_api:club_event:' . $club . ':' . $eventId;
+    if ($cached = $this->cache->get($cid)) {
+      return $cached->data;
+    }
+
+    $event = NULL;
+    $clubId = ctype_digit($club) ? $club : $this->clubId($club, $eventId);
+    if ($clubId !== NULL) {
+      foreach ($this->apiGet('/clubs/' . $clubId . '/group_events', $eventId) ?? [] as $candidate) {
+        if (is_array($candidate) && (string) ($candidate['id'] ?? '') === $eventId) {
+          $event = $candidate;
+          break;
+        }
+      }
+    }
+
+    // Remember failures briefly, so a broken endpoint isn't hit on every view.
+    $this->cache->set($cid, $event, time() + ($event ? 3600 : 300));
+    return $event;
+  }
+
+  /**
+   * Finds a club's numeric ID from its URL slug.
+   *
+   * The events endpoint only takes the ID, and Strava can only look up slugs
+   * among the clubs the authorized athlete belongs to.
+   */
+  private function clubId(string $slug, string $eventId): ?string {
+    foreach ($this->apiGet('/athlete/clubs', $eventId) ?? [] as $club) {
+      if (is_array($club) && strcasecmp((string) ($club['url'] ?? ''), $slug) === 0) {
+        return (string) $club['id'];
+      }
+    }
+    return NULL;
+  }
 
   /**
    * Fetches route details from Strava, refreshing the token if needed.
