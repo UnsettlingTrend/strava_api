@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\strava_api\Drush\Commands;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\strava_api\StravaRouteClient;
 use Drush\Attributes as CLI;
 use Drush\Commands\DrushCommands;
 use GuzzleHttp\ClientInterface;
@@ -22,6 +23,7 @@ final class StravaApiCommands extends DrushCommands {
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
     private readonly ClientInterface $httpClient,
+    private readonly StravaRouteClient $client,
   ) {
     parent::__construct();
   }
@@ -30,6 +32,7 @@ final class StravaApiCommands extends DrushCommands {
     return new self(
       $container->get('config.factory'),
       $container->get('http_client'),
+      $container->get('strava_api.route_client'),
     );
   }
 
@@ -106,11 +109,13 @@ final class StravaApiCommands extends DrushCommands {
         return;
       }
 
-      $this->configFactory->getEditable('strava_api.settings')
-        ->set('access_token',  $data['access_token'])
-        ->set('refresh_token', $data['refresh_token'])
-        ->set('token_expires', (int) $data['expires_at'])
-        ->save();
+      // Tokens are kept in State, not config, so they can rotate on refresh
+      // and are never exported or overwritten by a deploy.
+      $this->client->saveTokens(
+        (string) $data['access_token'],
+        (string) ($data['refresh_token'] ?? ''),
+        (int) ($data['expires_at'] ?? 0),
+      );
 
       $this->io()->success('Strava tokens saved successfully.');
       $this->io()->definitionList(

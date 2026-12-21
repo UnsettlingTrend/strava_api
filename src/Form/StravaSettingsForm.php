@@ -1,12 +1,35 @@
 <?php
 declare(strict_types=1);
 namespace Drupal\strava_api\Form;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\strava_api\StravaRouteClient;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Strava API module settings form.
  */
 class StravaSettingsForm extends ConfigFormBase {
+
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typed_config_manager,
+    private readonly StravaRouteClient $client,
+  ) {
+    parent::__construct($config_factory, $typed_config_manager);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('config.factory'),
+      $container->get('config.typed'),
+      $container->get('strava_api.route_client'),
+    );
+  }
   /**
    * {@inheritdoc}
    */
@@ -24,6 +47,7 @@ class StravaSettingsForm extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('strava_api.settings');
+    $tokens = $this->client->getTokens();
     $form['credentials'] = [
       '#type' => 'details',
       '#title' => $this->t('Strava API Credentials'),
@@ -46,15 +70,15 @@ class StravaSettingsForm extends ConfigFormBase {
     $form['credentials']['access_token'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Access Token'),
-      '#description' => $this->t('OAuth access token. Refreshed automatically when expired if a Refresh Token is set.'),
-      '#default_value' => $config->get('access_token') ?: '',
+      '#description' => $this->t('OAuth access token. Stored in Drupal State (not config) and refreshed automatically when expired if a Refresh Token is set. Normally set with "drush strava:authorize".'),
+      '#default_value' => $tokens['access_token'],
       '#maxlength' => 255,
     ];
     $form['credentials']['refresh_token'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Refresh Token'),
       '#description' => $this->t('Long-lived OAuth refresh token used to obtain new access tokens automatically.'),
-      '#default_value' => $config->get('refresh_token') ?: '',
+      '#default_value' => $tokens['refresh_token'],
       '#maxlength' => 255,
     ];
     $form['display'] = [
@@ -91,11 +115,20 @@ class StravaSettingsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
+    // Only store tokens that were actually edited, so saving this form never
+    // clobbers fresher tokens with the values it displayed.
+    $current = $this->client->getTokens();
+    $access = trim((string) $form_state->getValue('access_token'));
+    $refresh = trim((string) $form_state->getValue('refresh_token'));
+    if ($access !== $current['access_token'] || $refresh !== $current['refresh_token']) {
+      // The expiry of hand-entered tokens is unknown (0): an expired one is
+      // refreshed when Strava answers 401.
+      $this->client->saveTokens($access, $refresh, 0);
+    }
+
     $this->config('strava_api.settings')
       ->set('client_id', $form_state->getValue('client_id'))
       ->set('client_secret', $form_state->getValue('client_secret'))
-      ->set('access_token', $form_state->getValue('access_token'))
-      ->set('refresh_token', $form_state->getValue('refresh_token'))
       ->set('map_height', $form_state->getValue('map_height'))
       ->set('map_style', $form_state->getValue('map_style'))
       ->set('show_elevation', (bool) $form_state->getValue('show_elevation'))

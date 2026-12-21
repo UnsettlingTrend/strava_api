@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Drupal\strava_api;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\State\StateInterface;
 use GuzzleHttp\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
@@ -12,8 +13,20 @@ use Psr\Log\LoggerInterface;
  * Handles OAuth token refresh automatically: proactively refreshes when the
  * stored access token is within 5 minutes of expiry, and retries once on a
  * 401 in case the token expired between requests.
+ *
+ * The OAuth tokens live in Drupal's State, not in config. Strava issues a new
+ * refresh token on every refresh, so they change at runtime and must not be
+ * overridden by settings.php, environment variables or exported config (a
+ * deploy would otherwise restore stale ones). The access_token, refresh_token
+ * and token_expires config values are only a seed, used until the first
+ * authorization or refresh stores tokens in State.
  */
 class StravaRouteClient {
+
+  /**
+   * State key holding the current OAuth tokens.
+   */
+  public const TOKEN_STATE = 'strava_api.tokens';
 
   /**
    * Cache tag on rendered event cards, cleared hourly on cron.
@@ -29,7 +42,45 @@ class StravaRouteClient {
     private readonly ConfigFactoryInterface $configFactory,
     private readonly LoggerInterface $logger,
     private readonly CacheBackendInterface $cache,
+    private readonly StateInterface $state,
   ) {}
+
+  /**
+   * Returns the current OAuth tokens.
+   *
+   * @return array
+   *   Keys: access_token (string), refresh_token (string), expires_at (int
+   *   Unix timestamp, 0 when unknown).
+   */
+  public function getTokens(): array {
+    $stored = $this->state->get(self::TOKEN_STATE);
+    if (is_array($stored) && trim((string) ($stored['access_token'] ?? '')) !== '') {
+      return [
+        'access_token' => trim((string) $stored['access_token']),
+        'refresh_token' => trim((string) ($stored['refresh_token'] ?? '')),
+        'expires_at' => (int) ($stored['expires_at'] ?? 0),
+      ];
+    }
+
+    // Nothing stored yet: fall back to the config values as a seed.
+    $config = $this->configFactory->get('strava_api.settings');
+    return [
+      'access_token' => trim((string) $config->get('access_token')),
+      'refresh_token' => trim((string) $config->get('refresh_token')),
+      'expires_at' => (int) $config->get('token_expires'),
+    ];
+  }
+
+  /**
+   * Stores OAuth tokens in State.
+   */
+  public function saveTokens(string $accessToken, string $refreshToken, int $expiresAt = 0): void {
+    $this->state->set(self::TOKEN_STATE, [
+      'access_token' => trim($accessToken),
+      'refresh_token' => trim($refreshToken),
+      'expires_at' => $expiresAt,
+    ]);
+  }
 
   /**
    * Fetches one of a club's group events, cached.
@@ -190,9 +241,9 @@ class StravaRouteClient {
    * Returns a valid access token, refreshing proactively if near expiry.
    */
   private function getValidToken(): ?string {
-    $config  = $this->configFactory->get('strava_api.settings');
-    $token   = trim((string) $config->get('access_token'));
-    $expires = (int) $config->get('token_expires');
+    $tokens  = $this->getTokens();
+    $token   = $tokens['access_token'];
+    $expires = $tokens['expires_at'];
 
     if ($token === '') {
       $this->logger->warning('Strava API: no access token configured.');
@@ -216,7 +267,7 @@ class StravaRouteClient {
     $config        = $this->configFactory->get('strava_api.settings');
     $client_id     = trim((string) $config->get('client_id'));
     $client_secret = trim((string) $config->get('client_secret'));
-    $refresh_token = trim((string) $config->get('refresh_token'));
+    $refresh_token = $this->getTokens()['refresh_token'];
 
     if ($client_id === '' || $client_secret === '' || $refresh_token === '') {
       $this->logger->warning('Strava API: cannot refresh token — client_id, client_secret, or refresh_token not configured.');
@@ -250,11 +301,11 @@ class StravaRouteClient {
         return NULL;
       }
 
-      $this->configFactory->getEditable('strava_api.settings')
-        ->set('access_token',  $data['access_token'])
-        ->set('refresh_token', $data['refresh_token'] ?? $refresh_token)
-        ->set('token_expires', (int) ($data['expires_at'] ?? 0))
-        ->save();
+      $this->saveTokens(
+        $data['access_token'],
+        $data['refresh_token'] ?? $refresh_token,
+        (int) ($data['expires_at'] ?? 0),
+      );
 
       $this->logger->info('Strava access token refreshed successfully.');
       return $data['access_token'];
