@@ -37,8 +37,10 @@ final class StravaApiCommands extends DrushCommands {
    * Print the Strava OAuth authorization URL to begin the auth flow.
    */
   #[CLI\Command(name: self::AUTH_URL, aliases: ['strava-auth-url'])]
+  #[CLI\Option(name: 'scope', description: 'Comma-separated OAuth scopes to request. Importing activities (strava_api_user_data) needs activity:read_all.')]
   #[CLI\Usage(name: 'drush strava:auth-url', description: 'Print the URL to open in a browser to authorize Strava access')]
-  public function authUrl(): void {
+  #[CLI\Usage(name: 'drush strava:auth-url --scope=read,activity:read_all', description: "Authorize reading all of the athlete's activities, including private ones")]
+  public function authUrl(array $options = ['scope' => 'read']): void {
     $config    = $this->configFactory->get('strava_api.settings');
     $client_id = trim((string) $config->get('client_id'));
 
@@ -52,7 +54,7 @@ final class StravaApiCommands extends DrushCommands {
       'redirect_uri'  => 'http://localhost',
       'response_type' => 'code',
       'approval_prompt' => 'force',
-      'scope'         => 'read',
+      'scope'         => $options['scope'] ?: 'read',
     ]);
 
     $this->io()->section('Step 1: Open this URL in your browser');

@@ -1,0 +1,72 @@
+strava_api_user_data.settings:
+  type: config_object
+  label: 'Strava activity sync settings'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Import in the background'
+    sync_interval:
+      type: integer
+      label: 'Seconds between checks for new activities'
+    full_refresh_interval:
+      type: integer
+      label: 'Seconds between full refreshes (0 = never)'
+
+block.settings.strava_yearly_distance:
+  type: block_settings
+  label: 'Strava distance this year block'
+  mapping:
+    sport_types:
+      type: string
+      label: 'Sport types'
+    unit:
+      type: string
+      label: 'Unit'
+    decimals:
+      type: integer
+      label: 'Decimal places'
+    show_count:
+      type: boolean
+      label: 'Show activity count'
+    show_chart:
+      type: boolean
+      label: 'Show chart'
+    cumulative:
+      type: boolean
+      label: 'Chart the running total'
+    years:
+      type: integer
+      label: 'Years to chart'
+
+field.formatter.settings.strava_distance:
+  type: mapping
+  label: 'Strava distance formatter settings'
+  mapping:
+    unit:
+      type: string
+      label: 'Unit'
+    decimals:
+      type: integer
+      label: 'Decimal places'
+    show_suffix:
+      type: boolean
+      label: 'Show unit abbreviation'
+
+field.formatter.settings.strava_local_date:
+  type: mapping
+  label: 'Strava local date formatter settings'
+  mapping:
+    date_format:
+      type: string
+      label: 'Date format'
+    custom_date_format:
+      type: string
+      label: 'Custom date format'
+
+field.formatter.settings.strava_duration:
+  type: mapping
+  label: 'Strava duration formatter settings'
+  mapping:
+    format:
+      type: string
+      label: 'Format'

@@ -1,0 +1,12 @@
+entity.strava_activity.collection:
+  title: 'Strava activities'
+  description: 'View imported Strava activities.'
+  route_name: entity.strava_activity.collection
+  parent: system.admin_content
+  weight: 40
+
+strava_api_user_data.settings:
+  title: 'Strava activity sync'
+  description: 'Configure the background import of Strava activities.'
+  route_name: strava_api_user_data.settings
+  parent: strava_api.settings

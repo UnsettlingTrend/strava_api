@@ -1,0 +1,29 @@
+{#
+/**
+ * @file
+ * Total Strava distance and activity count for the selected years.
+ *
+ * Available variables:
+ * - year: The current year.
+ * - years_json: JSON of per-year totals ({"2026": {"distance": 1.5, "count": 3}}),
+ *   used to recalculate the totals when years are toggled in the chart legend.
+ * - decimals: Decimal places shown for the distance.
+ * - distance: The formatted total.
+ * - unit: Unit abbreviation, e.g. "mi".
+ * - count: Number of activities, or NULL when not shown.
+ */
+#}
+<div class="strava-yearly-distance" data-year="{{ year }}" data-years="{{ years_json }}" data-decimals="{{ decimals }}" data-label-one="{{ 'Activity'|t }}" data-label-many="{{ 'Activities'|t }}">
+  <dl class="strava-yearly-distance__stats">
+    <div class="strava-yearly-distance__stat">
+      <dt class="strava-yearly-distance__label">{{ 'Total distance'|t }}</dt>
+      <dd class="strava-yearly-distance__value"><span data-strava-total="distance">{{ distance }}</span><span class="strava-yearly-distance__unit">{{ unit }}</span></dd>
+    </div>
+    {% if count is not null %}
+      <div class="strava-yearly-distance__stat">
+        <dt class="strava-yearly-distance__label" data-strava-label="count">{{ (count == 1 ? 'Activity' : 'Activities')|t }}</dt>
+        <dd class="strava-yearly-distance__value" data-strava-total="count">{{ count }}</dd>
+      </div>
+    {% endif %}
+  </dl>
+</div>

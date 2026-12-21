@@ -1,0 +1,13 @@
+yearly_distance:
+  css:
+    component:
+      css/strava-yearly-distance.css: {}
+
+# Updates the totals when years are toggled in a Chart.js legend. Only attached
+# when the block's chart uses Chart.js.
+yearly_distance_chartjs:
+  js:
+    js/strava-yearly-distance.js: {}
+  dependencies:
+    - core/drupal
+    - charts_chartjs/charts_chartjs

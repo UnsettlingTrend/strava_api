@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @file
+ * Strava API User Data module.
+ */
+
+/**
+ * Implements hook_cron().
+ *
+ * Queues a background import when one is due. The queue worker then imports
+ * the activities a page at a time, in the same cron run and any later ones.
+ */
+function strava_api_user_data_cron(): void {
+  \Drupal::service('strava_api_user_data.sync')->enqueueIfDue();
+}
+
+/**
+ * Implements hook_theme().
+ */
+function strava_api_user_data_theme(): array {
+  return [
+    'strava_yearly_distance' => [
+      'variables' => [
+        'year' => NULL,
+        'years_json' => NULL,
+        'decimals' => 0,
+        'distance' => NULL,
+        'unit' => NULL,
+        'count' => NULL,
+      ],
+    ],
+  ];
+}

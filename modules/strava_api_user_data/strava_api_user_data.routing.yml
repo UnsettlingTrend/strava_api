@@ -1,0 +1,7 @@
+strava_api_user_data.settings:
+  path: '/admin/config/services/strava-api/activities'
+  defaults:
+    _form: '\Drupal\strava_api_user_data\Form\StravaUserDataSettingsForm'
+    _title: 'Strava activity sync'
+  requirements:
+    _permission: 'administer strava activities'

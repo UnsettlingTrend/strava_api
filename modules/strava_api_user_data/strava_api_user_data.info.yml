@@ -1,0 +1,9 @@
+name: 'Strava API User Data'
+type: module
+description: 'Imports every activity from the authorized Strava athlete into Strava activity entities.'
+package: 'Paragraphs'
+core_version_requirement: ^11
+dependencies:
+  - strava_api:strava_api
+  - drupal:views
+  - drupal:block

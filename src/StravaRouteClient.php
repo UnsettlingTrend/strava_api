@@ -94,20 +94,55 @@ class StravaRouteClient {
   }
 
   /**
-   * Issues a GET request against Strava, refreshing the token if needed.
+   * Fetches one page of the authorized athlete's activities (summary data).
+   *
+   * Requires the activity:read (or activity:read_all) OAuth scope.
+   *
+   * @param int $page
+   *   1-based page number.
+   * @param int $perPage
+   *   Activities per page (Strava allows at most 200).
+   * @param int|null $after
+   *   Only return activities that started after this Unix timestamp.
+   *
+   * @return array|null
+   *   The activities on the page (empty past the last page), or NULL when the
+   *   request failed (including Strava rate limiting).
+   */
+  public function fetchAthleteActivities(int $page = 1, int $perPage = 200, ?int $after = NULL): ?array {
+    $query = ['page' => max(1, $page), 'per_page' => min(200, max(1, $perPage))];
+    if ($after !== NULL && $after > 0) {
+      $query['after'] = $after;
+    }
+    return $this->request('/athlete/activities', $query);
+  }
+
+  /**
+   * Issues a GET request for a numeric resource ID.
    */
   private function apiGet(string $path, string $routeId): ?array {
     if (!ctype_digit($routeId)) {
       return NULL;
     }
+    return $this->request($path);
+  }
 
+  /**
+   * Issues a GET request against Strava, refreshing the token if needed.
+   *
+   * @param string $path
+   *   API path beginning with a slash.
+   * @param array $query
+   *   Optional query-string parameters.
+   */
+  private function request(string $path, array $query = []): ?array {
     $token = $this->getValidToken();
     if ($token === NULL) {
       return NULL;
     }
 
     try {
-      $response = $this->doRequest($path, $token);
+      $response = $this->doRequest($path, $token, $query);
 
       // On 401, attempt one token refresh and retry.
       if ($response->getStatusCode() === 401) {
@@ -116,7 +151,7 @@ class StravaRouteClient {
           $this->logger->warning('Unable to fetch Strava @path: token refresh failed.', ['@path' => $path]);
           return NULL;
         }
-        $response = $this->doRequest($path, $token);
+        $response = $this->doRequest($path, $token, $query);
       }
 
       if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
@@ -142,8 +177,9 @@ class StravaRouteClient {
   /**
    * Issues a single GET request against the Strava API.
    */
-  private function doRequest(string $path, string $token): ResponseInterface {
+  private function doRequest(string $path, string $token, array $query = []): ResponseInterface {
     return $this->httpClient->request('GET', self::API_BASE . $path, [
+      'query' => $query,
       'headers' => ['Authorization' => 'Bearer ' . $token, 'Accept' => 'application/json'],
       'http_errors' => FALSE,
       'timeout' => 15,

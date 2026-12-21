@@ -1,0 +1,15 @@
+services:
+  strava_api_user_data.activity_importer:
+    class: Drupal\strava_api_user_data\StravaActivityImporter
+    arguments:
+      - '@strava_api.route_client'
+      - '@entity_type.manager'
+      - '@logger.channel.strava_api'
+      - '@state'
+  strava_api_user_data.sync:
+    class: Drupal\strava_api_user_data\StravaActivitySync
+    arguments:
+      - '@queue'
+      - '@state'
+      - '@config.factory'
+      - '@strava_api_user_data.activity_importer'

@@ -1,0 +1,4 @@
+administer strava activities:
+  title: 'Administer Strava activities'
+  description: 'View and manage imported Strava activities.'
+  restrict access: true
