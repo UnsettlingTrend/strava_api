@@ -48,3 +48,51 @@
   text-transform: uppercase;
   opacity: 0.65;
 }
+
+/**
+ * "This Year" / "All Time" buttons above the chart. The active one is filled;
+ * themes can recolor it with --strava-toggle-active-bg / -color.
+ */
+.strava-yearly-distance__toggle {
+  display: inline-flex;
+  margin: 0 0 0.75rem;
+  border: 1px solid var(--strava-toggle-active-bg, #257de0);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.strava-yearly-distance__toggle-button {
+  margin: 0;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--strava-toggle-active-bg, #257de0);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.strava-yearly-distance__toggle-button + .strava-yearly-distance__toggle-button {
+  border-left: 1px solid var(--strava-toggle-active-bg, #257de0);
+}
+
+.strava-yearly-distance__toggle-button:hover,
+.strava-yearly-distance__toggle-button:focus-visible {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.strava-yearly-distance__toggle-button:focus-visible {
+  outline: 2px solid var(--strava-toggle-active-bg, #257de0);
+  outline-offset: -2px;
+}
+
+.strava-yearly-distance__toggle-button[aria-pressed="true"],
+.strava-yearly-distance__toggle-button[aria-pressed="true"]:hover {
+  background: var(--strava-toggle-active-bg, #257de0);
+  color: var(--strava-toggle-active-color, #fff);
+  font-weight: 700;
+}
