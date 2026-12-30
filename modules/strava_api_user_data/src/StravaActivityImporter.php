@@ -251,6 +251,12 @@ class StravaActivityImporter {
       'summary_polyline' => $a['map']['summary_polyline'] ?? NULL,
       'gear_id' => $a['gear_id'] ?? NULL,
       'device_name' => $a['device_name'] ?? NULL,
+      // Strava's activity tags (WithPet, Recovery, ...). Absent on payloads
+      // from before Strava added them, which clears any stored tags.
+      'tags' => array_values(array_unique(array_filter(
+        is_array($a['tags'] ?? NULL) ? $a['tags'] : [],
+        fn($tag) => is_string($tag) && $tag !== '',
+      ))),
       'commute' => (bool) ($a['commute'] ?? FALSE),
       'trainer' => (bool) ($a['trainer'] ?? FALSE),
       'manual' => (bool) ($a['manual'] ?? FALSE),

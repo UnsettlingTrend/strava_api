@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityChangedTrait;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\Routing\AdminHtmlRouteProvider;
 use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\strava_api_user_data\StravaActivityListBuilder;
 use Drupal\views\EntityViewsData;
@@ -201,6 +202,8 @@ class StravaActivity extends ContentEntityBase {
         ->setDisplayConfigurable('view', TRUE);
     }
 
+    $fields['tags'] = static::tagsFieldDefinition();
+
     foreach ([
       'kudos_count' => 'Kudos',
       'comment_count' => 'Comments',
@@ -226,6 +229,22 @@ class StravaActivity extends ContentEntityBase {
       ->setLabel(new TranslatableMarkup('Last updated'));
 
     return $fields;
+  }
+
+  /**
+   * Defines the multi-value activity tags field.
+   *
+   * Shared with the update hook that adds the field to existing sites.
+   * Values are Strava's tag names: WithPet, Recovery, Competition,
+   * ForACause and Commute.
+   */
+  public static function tagsFieldDefinition(): BaseFieldDefinition {
+    return BaseFieldDefinition::create('string')
+      ->setLabel(new TranslatableMarkup('Tags'))
+      ->setDescription(new TranslatableMarkup('Activity tags applied on Strava, e.g. WithPet, Recovery, Competition, ForACause, Commute.'))
+      ->setSetting('max_length', 64)
+      ->setCardinality(FieldStorageDefinitionInterface::CARDINALITY_UNLIMITED)
+      ->setDisplayConfigurable('view', TRUE);
   }
 
 }

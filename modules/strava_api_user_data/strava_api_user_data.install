@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * @file
+ * Install and update hooks for Strava user data.
+ */
+
+declare(strict_types=1);
+
+use Drupal\strava_api_user_data\Entity\StravaActivity;
+
+/**
+ * Adds the multi-value Tags field to Strava activities.
+ *
+ * Run "drush strava:import-activities --full" afterwards to fill it for
+ * activities that are already stored.
+ */
+function strava_api_user_data_update_10001(): string {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  if ($manager->getFieldStorageDefinition('tags', 'strava_activity')) {
+    return (string) t('The Tags field already exists.');
+  }
+  $manager->installFieldStorageDefinition('tags', 'strava_activity', 'strava_api_user_data', StravaActivity::tagsFieldDefinition());
+  return (string) t('Added the Tags field to Strava activities. Run "drush strava:import-activities --full" to fill it for existing activities.');
+}

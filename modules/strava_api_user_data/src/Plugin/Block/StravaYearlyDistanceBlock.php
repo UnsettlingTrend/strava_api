@@ -70,6 +70,8 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
   public function defaultConfiguration(): array {
     return [
       'sport_types' => 'Run, TrailRun, VirtualRun',
+      'tags' => '',
+      'tags_mode' => 'include',
       'unit' => 'miles',
       'decimals' => 1,
       'show_count' => TRUE,
@@ -88,6 +90,22 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
       '#title' => $this->t('Sport types to include'),
       '#description' => $this->t('Comma-separated Strava sport types, e.g. "Run, TrailRun, VirtualRun". Leave empty to total every activity.'),
       '#default_value' => $this->configuration['sport_types'],
+    ];
+    $form['tags'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Activity tags'),
+      '#description' => $this->t('Comma-separated Strava tags: WithPet, Recovery, Competition, ForACause, Commute. Matches activities with any of them. Leave empty to ignore tags. Run "drush strava:import-activities --full" once so older activities have their tags stored.'),
+      '#default_value' => $this->configuration['tags'],
+    ];
+    $form['tags_mode'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Tag filter'),
+      '#options' => [
+        'include' => $this->t('Only activities with these tags'),
+        'exclude' => $this->t('Only activities without these tags'),
+      ],
+      '#default_value' => $this->configuration['tags_mode'],
+      '#states' => ['invisible' => [':input[name="settings[tags]"]' => ['empty' => TRUE]]],
     ];
     $form['unit'] = [
       '#type' => 'select',
@@ -281,6 +299,20 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
     if ($types = $this->sportTypes()) {
       $query->condition('s.sport_type', $types, 'IN');
     }
+    if ($tags = $this->tagList()) {
+      // A subquery keeps one row per activity however many tags match.
+      $tagged = $this->database->select('strava_activity__tags', 't')
+        ->fields('t', ['entity_id'])
+        ->condition('t.deleted', 0)
+        ->condition('t.tags_value', $tags, 'IN');
+      $tagged->where('t.entity_id = s.id');
+      if ($this->configuration['tags_mode'] === 'exclude') {
+        $query->notExists($tagged);
+      }
+      else {
+        $query->exists($tagged);
+      }
+    }
     $query->groupBy('y')->groupBy('m');
 
     $totals = [];
@@ -297,6 +329,13 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
    */
   private function sportTypes(): array {
     return array_values(array_filter(array_map('trim', explode(',', (string) $this->configuration['sport_types']))));
+  }
+
+  /**
+   * Returns the configured activity tags as a list.
+   */
+  private function tagList(): array {
+    return array_values(array_filter(array_map('trim', explode(',', (string) ($this->configuration['tags'] ?? '')))));
   }
 
 }
