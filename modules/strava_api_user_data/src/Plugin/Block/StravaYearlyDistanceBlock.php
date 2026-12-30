@@ -39,6 +39,11 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
   /**
    * Line colors, newest year first (the Cove categorical palette).
    */
+  /**
+   * The Strava tag behind the "Smooch Miles" button.
+   */
+  private const SMOOCH_TAG = 'WithPet';
+
   private const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#6a4ce2', '#ec4647', '#008a17'];
 
   public function __construct(
@@ -196,13 +201,15 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
     }
     $libraries = ['strava_api_user_data/yearly_distance'];
     // Only Chart.js is wired up to update the totals from the legend.
-    if ($library === 'chartjs' && count($years) > 1) {
+    $chartjs = $library === 'chartjs' && count($years) > 1;
+    if ($chartjs) {
       $libraries[] = 'strava_api_user_data/yearly_distance_chartjs';
     }
     $build['summary'] = [
       '#theme' => 'strava_yearly_distance',
       '#year' => $year,
       '#years_json' => json_encode($by_year),
+      '#smooch_json' => $chartjs && $this->configuration['show_chart'] ? $this->smoochJson($years, $year, $month, $divisor) : NULL,
       '#decimals' => $decimals,
       '#distance' => number_format(array_sum(array_column($by_year, 'distance')), $decimals),
       '#unit' => $suffix,
@@ -257,23 +264,10 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
 
     $index = 0;
     foreach ($years as $y) {
-      $by_month = $totals[$y] ?? [];
-      $running = 0.0;
-      $data = [];
-      for ($m = 1; $m <= 12; $m++) {
-        // The current year stops at the current month instead of falling flat.
-        if ($y === $year && $m > $month) {
-          $data[] = NULL;
-          continue;
-        }
-        $meters = (float) ($by_month[$m] ?? 0);
-        $value = $this->configuration['cumulative'] ? ($running += $meters) : $meters;
-        $data[] = round($value / $divisor, 1);
-      }
       $chart['series_' . $y] = [
         '#type' => 'chart_data',
         '#title' => (string) $y,
-        '#data' => $data,
+        '#data' => $this->seriesData($totals[$y] ?? [], $y, $year, $month, $divisor),
         '#color' => self::COLORS[$index % count(self::COLORS)],
         '#line_width' => $y === $year ? 3 : 2,
       ];
@@ -283,13 +277,71 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
   }
 
   /**
+   * Builds one year's twelve chart values from its monthly meters.
+   *
+   * @param array $by_month
+   *   Meters by month number: [month => meters].
+   *
+   * @return array
+   *   Twelve values in the display unit; NULL for months not yet reached in
+   *   the current year, so the line stops instead of falling flat.
+   */
+  private function seriesData(array $by_month, int $y, int $year, int $month, float $divisor): array {
+    $running = 0.0;
+    $data = [];
+    for ($m = 1; $m <= 12; $m++) {
+      if ($y === $year && $m > $month) {
+        $data[] = NULL;
+        continue;
+      }
+      $meters = (float) ($by_month[$m] ?? 0);
+      $value = $this->configuration['cumulative'] ? ($running += $meters) : $meters;
+      $data[] = round($value / $divisor, 1);
+    }
+    return $data;
+  }
+
+  /**
+   * Builds the "Smooch Miles" data: the same chart, for WithPet activities.
+   *
+   * The block's other filters (sport types, tags) still apply, so this is the
+   * pet subset of what the chart already shows.
+   *
+   * @param int[] $years
+   *   The charted years.
+   *
+   * @return string|null
+   *   JSON with 'years' (distance and count per year) and 'series' (the twelve
+   *   chart values per year), or NULL when no charted activity has the tag, so
+   *   the button is not offered for nothing.
+   */
+  private function smoochJson(array $years, int $year, int $month, float $divisor): ?string {
+    [$totals, $counts] = $this->yearlyStats(self::SMOOCH_TAG);
+    $payload = ['years' => [], 'series' => []];
+    $found = 0;
+    foreach ($years as $y) {
+      $count = (int) ($counts[$y] ?? 0);
+      $found += $count;
+      $payload['years'][$y] = [
+        'distance' => array_sum($totals[$y] ?? []) / $divisor,
+        'count' => $count,
+      ];
+      $payload['series'][$y] = $this->seriesData($totals[$y] ?? [], $y, $year, $month, $divisor);
+    }
+    return $found ? json_encode($payload) : NULL;
+  }
+
+  /**
    * Sums distance and counts activities by year and month of local start time.
+   *
+   * @param string|null $only_tag
+   *   A tag the activities must also have, on top of the block's own filters.
    *
    * @return array
    *   A pair: meters as [year => [month number => meters]], and activity
    *   counts as [year => count].
    */
-  private function yearlyStats(): array {
+  private function yearlyStats(?string $only_tag = NULL): array {
     $query = $this->database->select('strava_activity', 's');
     $query->addExpression('SUBSTR(s.start_date_local, 1, 4)', 'y');
     $query->addExpression('SUBSTR(s.start_date_local, 6, 2)', 'm');
@@ -312,6 +364,14 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
       else {
         $query->exists($tagged);
       }
+    }
+    if ($only_tag !== NULL) {
+      $pet = $this->database->select('strava_activity__tags', 'p')
+        ->fields('p', ['entity_id'])
+        ->condition('p.deleted', 0)
+        ->condition('p.tags_value', $only_tag);
+      $pet->where('p.entity_id = s.id');
+      $query->exists($pet);
     }
     $query->groupBy('y')->groupBy('m');
 

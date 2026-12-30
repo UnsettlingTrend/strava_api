@@ -7,13 +7,16 @@
  * - year: The current year.
  * - years_json: JSON of per-year totals ({"2026": {"distance": 1.5, "count": 3}}),
  *   used to recalculate the totals when years are toggled in the chart legend.
+ * - smooch_json: JSON of the same totals and chart series limited to WithPet
+ *   activities ({"years": {...}, "series": {"2026": [12 values]}}), used by
+ *   the "Smooch Miles" button; NULL when there is nothing to show.
  * - decimals: Decimal places shown for the distance.
  * - distance: The formatted total.
  * - unit: Unit abbreviation, e.g. "mi".
  * - count: Number of activities, or NULL when not shown.
  */
 #}
-<div class="strava-yearly-distance" data-year="{{ year }}" data-years="{{ years_json }}" data-decimals="{{ decimals }}" data-label-one="{{ 'Activity'|t }}" data-label-many="{{ 'Activities'|t }}">
+<div class="strava-yearly-distance" data-year="{{ year }}" data-years="{{ years_json }}"{% if smooch_json %} data-smooch="{{ smooch_json }}"{% endif %} data-decimals="{{ decimals }}" data-label-one="{{ 'Activity'|t }}" data-label-many="{{ 'Activities'|t }}">
   <dl class="strava-yearly-distance__stats">
     <div class="strava-yearly-distance__stat">
       <dt class="strava-yearly-distance__label">{{ 'Total distance'|t }}</dt>

@@ -8,6 +8,10 @@
  * buttons set that selection in one click, and light up to match it: "This
  * Year" when only the current year is showing, "All Time" when every year is,
  * and neither when the legend has been used to pick some other combination.
+ *
+ * A "Smooch Miles" button, shown when the block supplies WithPet data, is a
+ * separate on/off filter: it swaps every line and the totals for the WithPet
+ * subset, and works together with the year buttons.
  */
 
 /* global Chart */
@@ -52,7 +56,7 @@
   /**
    * Builds the button group above the chart, once per block.
    */
-  function ensureToggle(block, thisYear) {
+  function ensureToggle(block, thisYear, smooch) {
     let group = block.querySelector('.strava-yearly-distance__toggle');
     if (group) {
       return group;
@@ -62,6 +66,10 @@
     group.className = 'strava-yearly-distance__toggle';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', Drupal.t('Years shown'));
+
+    const controls = document.createElement('div');
+    controls.className = 'strava-yearly-distance__controls';
+    controls.append(group);
 
     [
       ['current', Drupal.t('This Year')],
@@ -91,7 +99,42 @@
       group.append(button);
     });
 
-    block.insertBefore(group, block.firstChild);
+    if (smooch) {
+      // Its own pill, next to the years group rather than part of it.
+      const filterGroup = document.createElement('div');
+      filterGroup.className = 'strava-yearly-distance__toggle';
+      filterGroup.setAttribute('role', 'group');
+      filterGroup.setAttribute('aria-label', Drupal.t('Filter'));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'strava-yearly-distance__toggle-button';
+      button.dataset.stravaFilter = 'smooch';
+      button.setAttribute('aria-pressed', 'false');
+      button.textContent = Drupal.t('Smooch Miles');
+      button.addEventListener('click', () => {
+        const chart = group.stravaChart;
+        if (!chart) {
+          return;
+        }
+        const on = block.dataset.stravaSmooch !== '1';
+        block.dataset.stravaSmooch = on ? '1' : '0';
+        chart.data.datasets.forEach((dataset) => {
+          // Keep the full series so the filter can be switched off again.
+          if (!dataset.stravaAllData) {
+            dataset.stravaAllData = dataset.data.slice();
+          }
+          dataset.data =
+            on && smooch.series[dataset.label]
+              ? smooch.series[dataset.label].slice()
+              : dataset.stravaAllData.slice();
+        });
+        chart.update();
+      });
+      filterGroup.append(button);
+      controls.append(filterGroup);
+    }
+
+    block.insertBefore(controls, block.firstChild);
     return group;
   }
 
@@ -107,7 +150,13 @@
         return;
       }
 
-      const years = JSON.parse(stats.dataset.years || '{}');
+      const smooch = stats.dataset.smooch
+        ? JSON.parse(stats.dataset.smooch)
+        : null;
+      const smoochOn = !!smooch && block.dataset.stravaSmooch === '1';
+      const years = smoochOn
+        ? smooch.years
+        : JSON.parse(stats.dataset.years || '{}');
       const decimals = parseInt(stats.dataset.decimals, 10) || 0;
       let distance = 0;
       let count = 0;
@@ -129,16 +178,21 @@
       }
 
       const thisYear = stats.dataset.year;
-      const group = ensureToggle(block, thisYear);
+      const group = ensureToggle(block, thisYear, smooch);
       group.stravaChart = chart;
       const mode = currentMode(chart, thisYear);
       group
-        .querySelectorAll('.strava-yearly-distance__toggle-button')
+        .querySelectorAll('[data-strava-mode]')
         .forEach((button) => {
           const active = button.dataset.stravaMode === mode;
           button.setAttribute('aria-pressed', active ? 'true' : 'false');
           button.classList.toggle('is-active', active);
         });
+      const smoochButton = block.querySelector('[data-strava-filter="smooch"]');
+      if (smoochButton) {
+        smoochButton.setAttribute('aria-pressed', smoochOn ? 'true' : 'false');
+        smoochButton.classList.toggle('is-active', smoochOn);
+      }
     },
   });
 })(Drupal);

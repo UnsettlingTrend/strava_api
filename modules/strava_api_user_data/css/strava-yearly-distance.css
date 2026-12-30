@@ -53,9 +53,16 @@
  * "This Year" / "All Time" buttons above the chart. The active one is filled;
  * themes can recolor it with --strava-toggle-active-bg / -color.
  */
+.strava-yearly-distance__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+
 .strava-yearly-distance__toggle {
   display: inline-flex;
-  margin: 0 0 0.75rem;
+  margin: 0;
   border: 1px solid var(--strava-toggle-active-bg, #257de0);
   border-radius: 999px;
   overflow: hidden;

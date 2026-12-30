@@ -26,6 +26,7 @@ function strava_api_user_data_theme(): array {
       'variables' => [
         'year' => NULL,
         'years_json' => NULL,
+        'smooch_json' => NULL,
         'decimals' => 0,
         'distance' => NULL,
         'unit' => NULL,
