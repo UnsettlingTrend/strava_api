@@ -18,10 +18,33 @@ function strava_api_user_data_cron(): void {
 }
 
 /**
+ * Implements hook_modules_installed().
+ *
+ * Puts activities in the calendar's search index when UT Calendar comes after
+ * this module.
+ */
+function strava_api_user_data_modules_installed(array $modules): void {
+  if (in_array('ut_calendar', $modules, TRUE)) {
+    \Drupal\strava_api_user_data\CalendarIndex::ensure();
+  }
+}
+
+/**
  * Implements hook_theme().
  */
 function strava_api_user_data_theme(): array {
   return [
+    'strava_year_goal' => [
+      'variables' => [
+        'status' => 'behind',
+        'summary' => NULL,
+        'miles' => NULL,
+        'goal' => NULL,
+        'percent' => 0,
+        'average' => NULL,
+        'projected' => NULL,
+      ],
+    ],
     'strava_yearly_distance' => [
       'variables' => [
         'year' => NULL,

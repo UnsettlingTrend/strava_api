@@ -38,6 +38,23 @@ block.settings.strava_yearly_distance:
       type: integer
       label: 'Years to chart'
 
+block.settings.strava_year_goal:
+  type: block_settings
+  label: 'Strava miles this year (goal) block'
+  mapping:
+    goal:
+      type: float
+      label: 'Miles to run this year'
+    sport_types:
+      type: string
+      label: 'Sport types'
+    decimals:
+      type: integer
+      label: 'Decimal places'
+    show_chart:
+      type: boolean
+      label: 'Show chart'
+
 field.formatter.settings.strava_distance:
   type: mapping
   label: 'Strava distance formatter settings'

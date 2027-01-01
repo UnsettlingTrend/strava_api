@@ -1,0 +1,35 @@
+{#
+/**
+ * @file
+ * Miles so far against a yearly goal, and whether the pace will reach it.
+ *
+ * Available variables:
+ * - status: "reached", "ahead" or "behind".
+ * - summary: A sentence saying which, and where the year is heading.
+ * - miles: Miles so far this year, formatted.
+ * - goal: The goal, formatted.
+ * - percent: Whole percent of the goal done (0-100).
+ * - average: Average miles per day so far this year, formatted.
+ * - projected: Miles at the end of the year at that average, formatted.
+ */
+#}
+<div class="strava-year-goal strava-year-goal--{{ status }}">
+  <p class="strava-year-goal__status" role="status">{{ summary }}</p>
+  <div class="strava-year-goal__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percent }}" aria-label="{{ 'Progress toward the yearly goal'|t }}">
+    <span class="strava-year-goal__fill" style="width: {{ percent }}%"></span>
+  </div>
+  <dl class="strava-yearly-distance__stats">
+    <div class="strava-yearly-distance__stat">
+      <dt class="strava-yearly-distance__label">{{ 'Miles so far'|t }}</dt>
+      <dd class="strava-yearly-distance__value">{{ miles }}<span class="strava-yearly-distance__unit">{{ 'of'|t }} {{ goal }}</span></dd>
+    </div>
+    <div class="strava-yearly-distance__stat">
+      <dt class="strava-yearly-distance__label">{{ 'Miles per day'|t }}</dt>
+      <dd class="strava-yearly-distance__value">{{ average }}</dd>
+    </div>
+    <div class="strava-yearly-distance__stat">
+      <dt class="strava-yearly-distance__label">{{ 'On pace for'|t }}</dt>
+      <dd class="strava-yearly-distance__value">{{ projected }}<span class="strava-yearly-distance__unit">mi</span></dd>
+    </div>
+  </dl>
+</div>

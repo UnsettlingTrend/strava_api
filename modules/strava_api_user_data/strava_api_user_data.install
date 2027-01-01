@@ -23,3 +23,23 @@ function strava_api_user_data_update_10001(): string {
   $manager->installFieldStorageDefinition('tags', 'strava_activity', 'strava_api_user_data', StravaActivity::tagsFieldDefinition());
   return (string) t('Added the Tags field to Strava activities. Run "drush strava:import-activities --full" to fill it for existing activities.');
 }
+
+/**
+ * Implements hook_install().
+ *
+ * Puts activities in the calendar's search index, where UT Calendar is on.
+ */
+function strava_api_user_data_install(): void {
+  \Drupal\strava_api_user_data\CalendarIndex::ensure();
+}
+
+/**
+ * Adds Strava activities to the calendar's search index.
+ *
+ * Index them afterwards with "drush search-api:index".
+ */
+function strava_api_user_data_update_10002(): string {
+  return \Drupal\strava_api_user_data\CalendarIndex::ensure()
+    ? (string) t('Added Strava activities to the calendar\'s search index. Run "drush search-api:index" to index them.')
+    : (string) t('Nothing to do: the calendar is not installed, or its index already has Strava activities.');
+}

@@ -1,0 +1,39 @@
+/**
+ * The Strava yearly mileage goal block: status line and progress bar.
+ * (The stat tiles are the yearly distance block's.)
+ */
+.strava-year-goal {
+  margin: 1rem 0 0;
+}
+
+.strava-year-goal__status {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.strava-year-goal--ahead .strava-year-goal__status,
+.strava-year-goal--reached .strava-year-goal__status {
+  color: #0b7a4b;
+}
+
+.strava-year-goal--behind .strava-year-goal__status {
+  color: #b3470f;
+}
+
+.strava-year-goal__bar {
+  height: 0.6rem;
+  margin: 0 0 0.75rem;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  background: rgba(128, 128, 128, 0.2);
+}
+
+.strava-year-goal__fill {
+  display: block;
+  height: 100%;
+  background: #257de0;
+}
+
+.strava-year-goal--reached .strava-year-goal__fill {
+  background: #0b7a4b;
+}
