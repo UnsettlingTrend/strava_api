@@ -43,6 +43,7 @@ function strava_api_user_data_theme(): array {
         'percent' => 0,
         'average' => NULL,
         'projected' => NULL,
+        'goal_date' => NULL,
       ],
     ],
     'strava_yearly_distance' => [

@@ -70,6 +70,8 @@ class StravaYearGoalBlock extends BlockBase implements ContainerFactoryPluginInt
     return [
       'goal' => 1000,
       'sport_types' => 'Run, TrailRun, VirtualRun',
+      'tags' => '',
+      'tags_mode' => 'include',
       'decimals' => 1,
       'show_chart' => TRUE,
     ];
@@ -93,6 +95,22 @@ class StravaYearGoalBlock extends BlockBase implements ContainerFactoryPluginInt
       '#title' => $this->t('Sport types to count'),
       '#description' => $this->t('Comma-separated Strava sport types, e.g. "Run, TrailRun, VirtualRun". Leave empty to count every activity.'),
       '#default_value' => $this->configuration['sport_types'],
+    ];
+    $form['tags'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Activity tags'),
+      '#description' => $this->t('Comma-separated Strava tags: WithPet, Recovery, Competition, ForACause, Commute. Matches activities with any of them. Leave empty to ignore tags. Run "drush strava:import-activities --full" once so older activities have their tags stored.'),
+      '#default_value' => $this->configuration['tags'],
+    ];
+    $form['tags_mode'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Tag filter'),
+      '#options' => [
+        'include' => $this->t('Only activities with these tags'),
+        'exclude' => $this->t('Only activities without these tags'),
+      ],
+      '#default_value' => $this->configuration['tags_mode'],
+      '#states' => ['invisible' => [':input[name="settings[tags]"]' => ['empty' => TRUE]]],
     ];
     $form['decimals'] = [
       '#type' => 'number',
@@ -151,6 +169,14 @@ class StravaYearGoalBlock extends BlockBase implements ContainerFactoryPluginInt
     $expected = $goal * $elapsed / $days_in_year;
     $difference = $miles - $expected;
     $reached = $miles >= $goal;
+    // The day the goal is met at the average so far, if that is this year.
+    $goal_date = NULL;
+    if (!$reached && $average > 0) {
+      $goal_day = (int) ceil($goal / $average);
+      if ($goal_day <= $days_in_year) {
+        $goal_date = (new \DateTimeImmutable("$year-01-01"))->modify('+' . ($goal_day - 1) . ' days')->format('F j, Y');
+      }
+    }
     // What each remaining day needs to add up to the goal.
     $needed = $remaining > 0 ? max(0.0, $goal - $miles) / $remaining : 0.0;
 
@@ -193,6 +219,7 @@ class StravaYearGoalBlock extends BlockBase implements ContainerFactoryPluginInt
       '#percent' => (int) min(100, floor($miles / $goal * 100)),
       '#average' => number_format($average, 2),
       '#projected' => number_format($projected, $decimals),
+      '#goal_date' => $goal_date,
       '#attached' => ['library' => ['strava_api_user_data/yearly_distance', 'strava_api_user_data/year_goal']],
     ];
     return $build;
@@ -288,6 +315,20 @@ class StravaYearGoalBlock extends BlockBase implements ContainerFactoryPluginInt
     $query->condition('s.start_date_local', $year . '-%', 'LIKE');
     if ($types = array_values(array_filter(array_map('trim', explode(',', (string) $this->configuration['sport_types']))))) {
       $query->condition('s.sport_type', $types, 'IN');
+    }
+    if ($tags = array_values(array_filter(array_map('trim', explode(',', (string) ($this->configuration['tags'] ?? '')))))) {
+      // A subquery keeps one row per activity however many tags match.
+      $tagged = $this->database->select('strava_activity__tags', 't')
+        ->fields('t', ['entity_id'])
+        ->condition('t.deleted', 0)
+        ->condition('t.tags_value', $tags, 'IN');
+      $tagged->where('t.entity_id = s.id');
+      if (($this->configuration['tags_mode'] ?? 'include') === 'exclude') {
+        $query->notExists($tagged);
+      }
+      else {
+        $query->exists($tagged);
+      }
     }
     $query->groupBy('d');
 

@@ -11,6 +11,8 @@
  * - percent: Whole percent of the goal done (0-100).
  * - average: Average miles per day so far this year, formatted.
  * - projected: Miles at the end of the year at that average, formatted.
+ * - goal_date: The date the goal is expected to be met at that average, or
+ *   empty when it is already met or will not be met this year.
  */
 #}
 <div class="strava-year-goal strava-year-goal--{{ status }}">
@@ -31,5 +33,11 @@
       <dt class="strava-yearly-distance__label">{{ 'On pace for'|t }}</dt>
       <dd class="strava-yearly-distance__value">{{ projected }}<span class="strava-yearly-distance__unit">mi</span></dd>
     </div>
+    {% if goal_date %}
+      <div class="strava-yearly-distance__stat">
+        <dt class="strava-yearly-distance__label">{{ 'Goal expected'|t }}</dt>
+        <dd class="strava-yearly-distance__value">{{ goal_date }}</dd>
+      </div>
+    {% endif %}
   </dl>
 </div>

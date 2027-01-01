@@ -48,6 +48,12 @@ block.settings.strava_year_goal:
     sport_types:
       type: string
       label: 'Sport types'
+    tags:
+      type: string
+      label: 'Activity tags'
+    tags_mode:
+      type: string
+      label: 'Tag filter'
     decimals:
       type: integer
       label: 'Decimal places'
