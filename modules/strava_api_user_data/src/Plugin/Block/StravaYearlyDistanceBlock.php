@@ -209,7 +209,7 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
       '#theme' => 'strava_yearly_distance',
       '#year' => $year,
       '#years_json' => json_encode($by_year),
-      '#smooch_json' => $chartjs && $this->configuration['show_chart'] ? $this->smoochJson($years, $year, $month, $divisor) : NULL,
+      '#smooch_json' => $chartjs && $this->configuration['show_chart'] && !$this->filtersBySmoochTag() ? $this->smoochJson($years, $year, $month, $divisor) : NULL,
       '#decimals' => $decimals,
       '#distance' => number_format(array_sum(array_column($by_year, 'distance')), $decimals),
       '#unit' => $suffix,
@@ -389,6 +389,15 @@ class StravaYearlyDistanceBlock extends BlockBase implements ContainerFactoryPlu
    */
   private function sportTypes(): array {
     return array_values(array_filter(array_map('trim', explode(',', (string) $this->configuration['sport_types']))));
+  }
+
+  /**
+   * Whether the block's own tag filter already names the Smooch tag.
+   *
+   * The button would then add nothing, so it is left out.
+   */
+  private function filtersBySmoochTag(): bool {
+    return in_array(strtolower(self::SMOOCH_TAG), array_map('strtolower', $this->tagList()), TRUE);
   }
 
   /**
